@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=Comfortaa:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, clerical, trustworthy — a tool for court paperwork
    IDEA: a dosar on the desk: the file on the left, the redaction marker on the right
@@ -48,6 +48,10 @@ header.band{padding-bottom:8px}
 .appbar span{margin-left:auto;font-size:13px;color:var(--mut)}
 .foot{border-top:1px solid var(--line);font-size:13px;color:var(--mut);margin-top:20px}
 .foot p{margin:0 0 4px}
+.brand{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;color:var(--ink)}
+.nd{font:700 30px/1 'Space Grotesk',Manrope,sans-serif}
+.amp{font-family:Comfortaa,sans-serif;background:#ffd84a;color:#101418;padding:0 5px;margin:0 2px;border-radius:6px}
+.ws{font:500 12px 'Space Grotesk',Manrope,sans-serif;letter-spacing:.14em;color:var(--mut)}
 </style>
 <div class="appbar"><img src="icon-192.png" alt=""><b>Anonimizare documente</b><span>versiunea 1.0</span></div>
 <header class="band">
@@ -180,8 +184,9 @@ mark.blk{background:#000;color:#000;letter-spacing:-.05em;border-radius:0}
 </main>
 
 <footer class="band foot">
+  <div class="brand" aria-label="N&amp;D Web Solutions"><span class="nd">N<span class="amp">&amp;</span>D</span><span class="ws">WEB SOLUTIONS</span></div>
   <p>Documentele sunt prelucrate exclusiv pe acest calculator. Verificați întotdeauna documentul anonimizat înainte de a-l depune.</p>
-  <p>© 2026 NICOLAE DANIEL WEB SOLUTIONS</p>
+  <p>© 2026 N&amp;D Web Solutions · NICOLAE DANIEL WEB SOLUTIONS PFA</p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
