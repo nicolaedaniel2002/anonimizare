@@ -20,14 +20,16 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - run: node prepare.js
-      - run: npx electron-builder --win nsis --x64 --publish never
+      - run: npx electron-builder --win --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: Anonimizare-Setup
-          path: desktop/dist/*.exe
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.msi
       - name: Publica in Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete program-windows -y --cleanup-tag || true
-          gh release create program-windows dist/*.exe --title "Anonimizare documente - program Windows" --notes "Descarcati fisierul Anonimizare-Setup-...exe si rulati-l pentru instalare."
+          gh release create program-windows dist/*.exe dist/*.msi --title "Anonimizare documente - program Windows" --notes "Descarcati fisierul Anonimizare-Setup-...exe si rulati-l pentru instalare."
