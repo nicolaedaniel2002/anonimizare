@@ -36,6 +36,11 @@ R('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'lib/
 R('https://cdn.jsdelivr.net/npm/@tesseract.js-data/ron/4.0.0_best_int', 'app://local/lib/lang');
 R("if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});", '');
 h = h.replace(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\n?/g, '').replace(/<link rel="manifest"[^>]*>\n?/, '');
+fs.mkdirSync(path.join(lib, 'fonts'), { recursive: true });
+for (const [pkg, file] of [['comfortaa', 'comfortaa-latin-700-normal.woff2'], ['space-grotesk', 'space-grotesk-latin-700-normal.woff2'], ['space-grotesk', 'space-grotesk-latin-500-normal.woff2']]) {
+  fs.copyFileSync(nm('@fontsource/' + pkg + '/files/' + file), path.join(lib, 'fonts', file));
+}
+h = h.replace('</head>', "<style>@font-face{font-family:'Comfortaa';font-weight:700;src:url(lib/fonts/comfortaa-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Space Grotesk';font-weight:700;src:url(lib/fonts/space-grotesk-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Space Grotesk';font-weight:500;src:url(lib/fonts/space-grotesk-latin-500-normal.woff2) format('woff2')}</style>\n</head>");
 if (/https:\/\/cdn/.test(h)) throw new Error('A ramas o adresa de internet in pagina');
 fs.writeFileSync(path.join(app, 'index.html'), h);
 console.log('app/ pregatit');
