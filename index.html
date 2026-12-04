@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anonimizare documente</title>
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clerical, trustworthy — a tool for court paperwork
+   IDEA: a dosar on the desk: the file on the left, the redaction marker on the right
+   PICTURE: the working tool itself — drop zone, then the found list with yellow marker highlights
+   COLOUR and TYPE: white paper, ink #101418, one marker yellow #ffd84a for replacements; Manrope
+   LAYOUT: drop zone first; then settings column + review column; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#5b6670,#9aa5af);--line:light-dark(#dfe4e8,#2a3138);--card:light-dark(#f5f7f8,#171c21);--mark:#ffd84a;--markink:#101418;--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3vw,44px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:700}
+h2{font-size:20px;margin:0 0 10px;font-weight:700}
+p{margin:0 0 10px}.mut{color:var(--mut)}.small{font-size:14px}
+button,.btn{font:600 16px Manrope,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label.drop:focus-within{outline:3px solid #3b82f6;outline-offset:2px}
+input[type=text],textarea{font:16px Manrope,system-ui,sans-serif;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+mark{background:var(--mark);color:var(--markink);padding:0 2px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:8px}
+.lede{font-size:17px;max-width:68ch}
+.inst{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}
+.safe{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--ok);font-weight:600;margin-top:4px}
+</style>
+<header class="band">
+  <h1>Anonimizare documente de expertiză</h1>
+  <p class="lede">Încărcați un raport în Word, un PDF sau o scanare. Pagina găsește numele părților, CNP-uri, IBAN-uri, acte de identitate, telefoane, e-mailuri și adrese și le înlocuiește cu text neutru.</p>
+  <div class="inst" id="instRow" hidden><button class="pri" id="instBtn" type="button">Instalează aplicația pe acest calculator</button><span class="mut small">Primiți iconiță pe desktop și merge și fără internet.</span></div>
+  <div class="safe"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 2.5v4c0 3.6-2.6 6.4-6 7.5-3.4-1.1-6-3.9-6-7.5v-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Documentele se prelucrează doar în acest browser — nu sunt trimise nicăieri.</div>
+</header>
+
+<style>
+label.drop{display:grid;place-items:center;text-align:center;gap:6px;min-height:170px;border:2px dashed var(--line);border-radius:14px;padding:22px;cursor:pointer;background:var(--card)}
+label.drop.over{border-color:var(--ink)}
+label.drop b{font-size:19px}
+label.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.status{margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar{flex:1 1 220px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.err{color:var(--bad);font-weight:600}
+</style>
+<section class="band" style="padding-top:12px">
+  <label class="drop" id="drop">
+    <input type="file" id="fileIn" accept=".docx,.pdf,.jpg,.jpeg,.png">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M11 4h15l9 9v27H11z" fill="var(--bg)" stroke="currentColor" stroke-width="2"/><path d="M26 4v9h9" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="20" width="16" height="4" fill="#ffd84a"/><rect x="15" y="28" width="11" height="3" fill="currentColor" opacity=".35"/></svg>
+    <b id="dropTitle">Trageți documentul aici sau apăsați pentru a-l alege</b>
+    <span class="mut small" id="dropSub">Word (.docx), PDF (cu text sau scanat), poze (.jpg, .png)</span>
+  </label>
+  <div class="status" id="statusRow" hidden><span id="statusTxt"></span><div class="bar"><i id="barFill"></i></div></div>
+</section>
+
+<style>
+#ocrPanel{border:1px solid var(--line);border-left:6px solid var(--mark);border-radius:12px;padding:18px;margin-top:4px}
+#ocrPanel ol{margin:8px 0 12px;padding-left:22px}
+#ocrPanel a{color:inherit;font-weight:600}
+</style>
+<section class="band" id="ocrWrap" hidden style="padding-top:0">
+  <div id="ocrPanel">
+    <h2>Pentru documente scanate: fișierul de limbă română (o singură dată)</h2>
+    <p>Recunoașterea textului din scanări are nevoie de dicționarul de limbă română. Browserul îl păstrează după prima încărcare.</p>
+    <ol>
+      <li>Descărcați fișierul <a href="https://github.com/tesseract-ocr/tessdata_fast/raw/main/ron.traineddata">ron.traineddata</a> (aprox. 1,5 MB). Dacă linkul nu se deschide, copiați adresa: <code>github.com/tesseract-ocr/tessdata_fast/raw/main/ron.traineddata</code></li>
+      <li>Alegeți-l aici: <input type="file" id="langIn" accept=".traineddata"></li>
+    </ol>
+    <p class="mut small" id="langMsg"></p>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{border-top:2px solid var(--ink);padding-top:14px;margin-bottom:26px}
+.prow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,.8fr) 44px;gap:8px;margin-bottom:8px;align-items:center}
+.phead{font-size:13px;color:var(--mut);margin-bottom:4px}
+.x{padding:0;width:44px;font-size:20px;line-height:1}
+@media(max-width:600px){.prow{grid-template-columns:minmax(0,1fr) 44px}.prow input:nth-child(2),.prow input:nth-child(3){grid-column:1}.phead{display:none}.prow{border-bottom:1px solid var(--line);padding-bottom:8px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;font-size:14px;font-weight:600}
+.chip small{color:var(--mut);font-weight:400;margin-left:4px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px}
+.cats label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.cats input,.found input{width:20px;height:20px;accent-color:#101418;flex:none}
+.cnt{font-size:13px;color:var(--mut)}
+</style>
+<main class="band grid" id="work" hidden>
+  <div>
+    <div class="panel">
+      <h2>Persoane și firme de anonimizat</h2>
+      <p class="mut small">Coloana „Înlocuit cu” contează doar la varianta „Text înlocuitor”. Scrieți numele așa cum apare în document. Ordinea „Nume Prenume” / „Prenume Nume”, majusculele și diacriticele sunt recunoscute automat.</p>
+      <div class="prow phead"><span>Nume</span><span>Alte forme (separate prin ;)</span><span>Înlocuit cu</span><span></span></div>
+      <div id="persons"></div>
+      <button id="addP" type="button">+ Adaugă persoană</button>
+      <div id="sugWrap" hidden>
+        <p class="small" style="margin:16px 0 0"><b>Găsite în document</b> <span class="mut">— apăsați pentru a adăuga</span></p>
+        <div class="chips" id="sugs"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Ce se mai înlocuiește automat</h2>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="panel">
+      <h2>Alte înlocuiri</h2>
+      <p class="mut small">Câte una pe rând, sub forma <b>text = înlocuire</b>. Exemplu: <i>Ferma Lunca Verde = Ferma X</i></p>
+      <textarea id="free" rows="4" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+<style>
+.mode{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
+.mode label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600}
+.mode label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.mode input{width:18px;height:18px;accent-color:#101418}
+.sw{display:inline-block;width:46px;height:16px;border-radius:2px}.sw.blk{background:#000}.sw.txt{background:var(--mark);color:#101418;font-size:12px;text-align:center;line-height:16px;width:auto;padding:0 6px}
+mark.blk{background:#000;color:#000;letter-spacing:-.05em;border-radius:0}
+.dl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.dl button.pri{min-height:52px;font-size:17px;padding:0 24px}
+.found{width:100%;border-collapse:collapse;font-size:15px}
+.found th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:6px 8px}
+.found td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+.found td.n{text-align:right;white-space:nowrap}
+.found tr.off td{opacity:.45;text-decoration:line-through}
+.found tr.off td:first-child{text-decoration:none;opacity:1}
+.tag{display:inline-block;font-size:12px;color:var(--mut);margin-top:2px}
+.listbox{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.prev{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--card);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.prev h4{margin:14px 0 6px;font-size:13px;color:var(--mut);white-space:normal}
+.prev p{margin:0 0 8px}
+.note{font-size:14px;border-left:4px solid var(--mark);padding:8px 12px;background:var(--card);border-radius:0 8px 8px 0;margin-top:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+  <div>
+    <div class="panel">
+      <h2 id="sumTitle">Verificare</h2>
+      <div class="mode" role="radiogroup" aria-label="Cum se ascund datele">
+        <label><input type="radio" name="mode" value="black" checked><span class="sw blk"></span>Dungi negre</label>
+        <label><input type="radio" name="mode" value="text"><span class="sw txt">P.I.</span>Text înlocuitor</label>
+      </div>
+      <div class="dl">
+        <button class="pri" id="go" type="button" disabled>Descarcă documentul anonimizat</button>
+        <span id="goMsg" class="small"></span>
+      </div>
+      <p class="mut small">Debifați ce nu trebuie înlocuit. Lista se actualizează când modificați numele din stânga.</p>
+      <div class="listbox"><table class="found stack" id="foundT"><thead><tr><th></th><th>Text găsit</th><th>Devine</th><th>De câte ori</th></tr></thead><tbody id="found"></tbody></table></div>
+    </div>
+    <div class="panel">
+      <h2>Previzualizare text anonimizat</h2>
+      <div class="prev" id="prev"></div>
+      <p class="note" id="kindNote"></p>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const LANGPATH = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/ron/4.0.0_best_int';
+
+/* ---------- text helpers ---------- */
+const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[şș]/gi,m=>m==m.toLowerCase()?'s':'S').replace(/[ţț]/gi,m=>m==m.toLowerCase()?'t':'T');
+const norm = s => strip(s).toLowerCase().replace(/\s+/g,' ').trim();
+const FAM = {a:'aăâ',i:'iî',s:'sșş',t:'tțţ'};
+function nameSrc(str){
+  let out='';
+  for (const ch of str.trim()){
+    if (/\s/.test(ch)) { if(!out.endsWith('[\\s\\u00a0]+')) out+='[\\s\\u00a0]+'; continue; }
+    const b = norm(ch);
+    if (FAM[b]) out += '['+FAM[b]+']';
+    else if (ch==='.') out += '\\.?\\s*';
+    else if (ch==='-') out += '\\s*-\\s*';
+    else out += ch.replace(/[\\^$*+?()[\]{}|\/]/g,'\\$&');
+  }
+  return '(?<![\\p{L}\\p{N}])'+out+'(?![\\p{L}\\p{N}])';
+}
+const initials = s => s.trim().split(/[\s-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+'.').join('');
+
+function cnpOk(c){
+  const k='279146358279'; let s=0; for(let i=0;i<12;i++) s+=(+c[i])*(+k[i]);
+  let r=s%11; if(r===10) r=1; const m=+c.slice(3,5), d=+c.slice(5,7);
+  return r===+c[12] && m>=1 && m<=12 && d>=1 && d<=31;
+}
+
+/* ---------- categories ---------- */
+/* keep court / company / office addresses readable: look at the words just before the address */
+const OFFICIAL=/(?:sediu|sediul|instan[țţt]|tribunal|judec[ăa]tori|curtea|cabinet|birou|ceccar|filial|punct(?:ul)? de lucru|parchet|notar|executor|prim[ăa]ri|banc[ăa])/giu;
+const HOME=/(?:domicili|re[șşs]edin|locuie|adresa de coresponden|n[ăa]scut)/giu;
+function homeAddr(text, s){
+  const pre=text.slice(Math.max(0,s-90), s); let lo=-1, lh=-1, m;
+  OFFICIAL.lastIndex=0; while((m=OFFICIAL.exec(pre))) lo=m.index;
+  HOME.lastIndex=0; while((m=HOME.exec(pre))) lh=m.index;
+  return !(lo>=0 && lo>lh);
+}
+const B='(?<![\\p{L}\\p{N}])', E='(?![\\p{L}\\p{N}])';
+const CATS = [
+  {id:'cnp', label:'CNP', rep:'[CNP]', on:true, re:B+'[1-9]\\d{12}'+E, flags:'gu', ok:m=>cnpOk(m)},
+  {id:'ci', label:'Serie și număr act de identitate', rep:'[act de identitate]', on:true,
+   re:'(?:'+B+'(?:C\\.?\\s?I\\.?|B\\.?\\s?I\\.?)\\s*,?\\s*(?:seria\\s*)?[A-Z]{2}\\s*,?\\s*(?:nr\\.?|num[aă]r(?:ul)?)?\\s*\\d{6}'+E+'|'+B+'seri[ae]\\s*[A-Z]{2}\\s*,?\\s*(?:nr\\.?|num[aă]r(?:ul)?)\\s*\\d{6}'+E+')', flags:'giu'},
+  {id:'iban', label:'Cont IBAN', rep:'[IBAN]', on:true, re:B+'RO\\d{2}\\s?[A-Z]{4}(?:\\s?[A-Z0-9]{4}){4}'+E, flags:'giu'},
+  {id:'tel', label:'Telefon', rep:'[telefon]', on:true, re:'(?<![\\d])(?:\\+?40[\\s.\\-]?|0)(?:7\\d{2}|[23]\\d{2})[\\s.\\-]?\\d{3}[\\s.\\-]?\\d{3}(?!\\d)', flags:'gu'},
+  {id:'email', label:'E-mail', rep:'[e-mail]', on:true, re:'[\\p{L}0-9._%+\\-]+@[\\p{L}0-9.\\-]+\\.[a-z]{2,}', flags:'giu'},
+  {id:'adr', label:'Adresă de domiciliu (stradă, nr., bloc, ap.)', rep:'[adresă]', on:true, ctx:homeAddr,
+   re:B+'(?:[Ss]tr(?:ada)?|STR(?:ADA)?|[Bb]-?dul|B-?DUL|[Bb]d|BD|[Bb]ulevardul|BULEVARDUL|[Cc]alea|CALEA|[ȘșSsŞş]os(?:eaua)?|ȘOS(?:EAUA)?|SOS(?:EAUA)?|[Aa]leea|ALEEA|[Ii]ntr(?:area)?|INTR(?:AREA)?|[Pp]ia[țţt]a|PIA[ȚŢT]A|[Pp]-[țţ]a)\\.?\\s+[\\p{Lu}0-9][\\p{L}0-9 .\'\\-]{0,40}?(?:\\s*,?\\s*(?:nr|NR|Nr|bl|BL|Bl|sc|SC|Sc|scara|et|ET|Et|etaj|ap|AP|Ap|apartament)\\.?\\s*[\\p{L}0-9\\/\\-]{1,6})+', flags:'gu'},
+  {id:'cui', label:'CUI / cod fiscal', rep:'[CUI]', on:false, re:B+'(?:C\\.?U\\.?I\\.?|C\\.?I\\.?F\\.?|cod(?:ul)? (?:unic de înregistrare|fiscal))\\s*:?\\s*(?:RO)?\\s*\\d{2,10}'+E, flags:'giu'},
+  {id:'onrc', label:'Nr. Registrul Comerțului', rep:'[nr. ONRC]', on:false, re:B+'J\\s?\\d{2}\\s?\\/\\s?\\d{1,8}\\s?\\/\\s?\\d{4}'+E, flags:'gu'},
+  {id:'auto', label:'Număr de înmatriculare', rep:'[nr. auto]', on:false, re:B+'(?:B|[A-Z]{2})[\\s\\-]?\\d{2,3}[\\s\\-]?[A-Z]{3}'+E, flags:'gu'}
+];
+
+/* ---------- state ---------- */
+const S = {mode:'black', kind:null, name:'', docx:null, pages:null, image:null, segs:[], persons:[], excluded:new Set(), groups:new Map()};
+let rules = [];
+
+function compileRules(){
+  rules = [];
+  S.persons.forEach((p,i)=>{
+    const nm = p.name.trim(); if(nm.length<2) return;
+    const words = nm.split(/\s+/);
+    const vars = new Set([nm]);
+    if(words.length>1){ vars.add([words[words.length-1],...words.slice(0,-1)].join(' ')); vars.add([...words.slice(1),words[0]].join(' ')); }
+    p.alt.split(';').map(s=>s.trim()).filter(s=>s.length>=2).forEach(s=>vars.add(s));
+    const rep = p.rep.trim() || initials(nm);
+    [...vars].sort((a,b)=>b.length-a.length).forEach(v=>rules.push({cat:'p'+i, catLabel:'persoană', re:new RegExp(nameSrc(v),'giu'), rep:()=>rep, pri:0}));
+  });
+  $('free').value.split('\n').forEach((l,i)=>{
+    const k = l.indexOf('='); if(k<1) return;
+    const a=l.slice(0,k).trim(), b=l.slice(k+1).trim(); if(a.length<2) return;
+    rules.push({cat:'f'+i, catLabel:'înlocuire', re:new RegExp(nameSrc(a),'giu'), rep:()=>b, pri:1});
+  });
+  CATS.forEach(c=>{ if(c.on) rules.push({cat:c.id, catLabel:c.label, re:new RegExp(c.re,c.flags), rep:()=>c.rep, ok:c.ok, ctx:c.ctx, pri:2}); });
+}
+
+function findMatches(text){
+  const cand=[];
+  for(const r of rules){
+    r.re.lastIndex=0; let m;
+    while((m=r.re.exec(text))){
+      if(!m[0]){ r.re.lastIndex++; continue; }
+      if(r.ok && !r.ok(m[0])) continue;
+      if(r.ctx && !r.ctx(text, m.index)) continue;
+      cand.push({s:m.index,e:m.index+m[0].length,orig:m[0],rep:r.rep(m[0]),cat:r.cat,catLabel:r.catLabel,pri:r.pri});
+    }
+  }
+  cand.sort((a,b)=>a.s-b.s || (b.e-b.s)-(a.e-a.s) || a.pri-b.pri);
+  const out=[]; let end=-1;
+  for(const c of cand){ if(c.s>=end){ c.key=c.cat+'|'+norm(c.orig); out.push(c); end=c.e; } }
+  return out;
+}
+const active = ms => ms.filter(m=>!S.excluded.has(m.key));
+const BLK='\u2588';
+const out = m => S.mode==='black' ? BLK.repeat(Math.max(1,[...m.orig].length)) : m.rep;
+const markHtml = m => S.mode==='black' ? '<mark class="blk">'+BLK.repeat(Math.min(40,Math.max(1,[...m.orig].length)))+'</mark>' : '<mark>'+esc(m.rep||'∅')+'</mark>';
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',e=>{ S.mode=e.target.value; refresh(); }));
+
+/* ---------- DOCX ---------- */
+const PART_RE = /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/;
+async function docxRead(buf){
+  const zip = await JSZip.loadAsync(buf);
+  const parts = {};
+  for(const n of Object.keys(zip.files)) if(PART_RE.test(n) || n==='docProps/core.xml' || n==='docProps/app.xml') parts[n]=await zip.file(n).async('string');
+  if(!parts['word/document.xml']) throw new Error('Fișierul nu pare un document Word valid.');
+  return {zip, parts};
+}
+function docxParse(parts){
+  const docs={}, segs=[];
+  const order = Object.keys(parts).sort((a,b)=>(a==='word/document.xml'?-1:b==='word/document.xml'?1:a.localeCompare(b)));
+  for(const n of order){
+    const doc = new DOMParser().parseFromString(parts[n],'application/xml'); docs[n]=doc;
+    if(n.startsWith('docProps/')){
+      const tw=doc.createTreeWalker(doc.documentElement,NodeFilter.SHOW_TEXT); let t;
+      while((t=tw.nextNode())) if(t.nodeValue.trim().length>2) segs.push({text:t.nodeValue, ref:{t}, part:n});
+      continue;
+    }
+    for(const p of Array.from(doc.getElementsByTagNameNS(W,'p'))){
+      const nodes=[]; const tw=doc.createTreeWalker(p,NodeFilter.SHOW_ELEMENT); let el;
+      while((el=tw.nextNode())){
+        if(el.namespaceURI!==W || (el.localName!=='t' && el.localName!=='delText')) continue;
+        let a=el.parentNode; while(a && !(a.namespaceURI===W && a.localName==='p')) a=a.parentNode;
+        if(a===p) nodes.push(el);
+      }
+      if(!nodes.length) continue;
+      segs.push({text:nodes.map(x=>x.textContent).join(''), ref:{nodes}, part:n});
+    }
+  }
+  return {docs, segs};
+}
+function applyNodes(nodes, ms){
+  const vals = nodes.map(x=>x.textContent), starts=[]; let acc=0;
+  vals.forEach(v=>{starts.push(acc); acc+=v.length;});
+  const touched=new Set();
+  for(const m of [...ms].sort((a,b)=>b.s-a.s)){
+    let first=true;
+    for(let k=0;k<vals.length;k++){
+      const a=starts[k], b=a+nodes[k].textContent.length;
+      if(b<=m.s || a>=m.e) continue;
+      const ls=Math.max(m.s,a)-a, le=Math.min(m.e,b)-a;
+      if(a<=m.s && first){ vals[k]=vals[k].slice(0,ls)+out(m)+vals[k].slice(le); first=false; }
+      else vals[k]=vals[k].slice(0,ls)+vals[k].slice(le);
+      touched.add(k);
+    }
+  }
+  touched.forEach(k=>{ nodes[k].textContent=vals[k]; nodes[k].setAttribute('xml:space','preserve'); });
+}
+async function docxBuild(){
+  const {zip, parts} = S.docx;
+  const {docs, segs} = docxParse(parts);
+  const changed=new Set();
+  for(const s of segs){
+    const ms=active(findMatches(s.text)); if(!ms.length) continue;
+    if(s.ref.t){ let v=s.ref.t.nodeValue; for(const m of [...ms].sort((a,b)=>b.s-a.s)) v=v.slice(0,m.s)+out(m)+v.slice(m.e); s.ref.t.nodeValue=v; }
+    else applyNodes(s.ref.nodes, ms);
+    changed.add(s.part);
+  }
+  const out = await JSZip.loadAsync(await zip.generateAsync({type:'arraybuffer'}));
+  const ser = new XMLSerializer();
+  changed.forEach(n=>{
+    let x = ser.serializeToString(docs[n]);
+    if(!x.startsWith('<?xml')) x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'+x;
+    out.file(n, x);
+  });
+  const emailOn = CATS.find(c=>c.id==='email').on;
+  for(const n of Object.keys(out.files)) if(/^word\/_rels\/.*\.rels$/.test(n) && emailOn){
+    const x = await out.file(n).async('string');
+    out.file(n, x.replace(/Target="mailto:[^"]*"/g,'Target="mailto:"'));
+  }
+  return out.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression:'DEFLATE'});
+}
+
+/* ---------- PDF / images ---------- */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const MC=document.createElement('canvas').getContext('2d');
+function measFrac(str, fam, k){ if(!fam) return k/str.length; MC.font='100px '+fam; const t=MC.measureText(str).width; return t? MC.measureText(str.slice(0,k)).width/t : k/str.length; }
+function textModel(items, vp, styles){
+  let text='', spans=[], prev=null, line=0;
+  for(const it of items){
+    if(!('str' in it)) continue;
+    const tx=it.transform, h=Math.hypot(tx[2],tx[3])||Math.abs(tx[3])||10, x=tx[4], y=tx[5];
+    if(prev){
+      const same = Math.abs(y-prev.y) < h*0.5 && !prev.eol;
+      if(!same){ text+='\n'; line++; }
+      else if(x-prev.end > h*0.18 && !text.endsWith(' ') && !it.str.startsWith(' ')) text+=' ';
+    }
+    if(it.str.length){
+      const r=vp.convertToViewportRectangle([x, y-h*0.28, x+it.width, y+h*0.92]);
+      const st=(styles||{})[it.fontName]; const fam=st&&st.fontFamily||'sans-serif';
+      spans.push({a:text.length, b:text.length+it.str.length, line, str:it.str, fam,
+        x0:Math.min(r[0],r[2])/vp.width, x1:Math.max(r[0],r[2])/vp.width, y0:Math.min(r[1],r[3])/vp.height, y1:Math.max(r[1],r[3])/vp.height});
+      text+=it.str;
+    }
+    prev={y, end:x+it.width, eol:it.hasEOL};
+  }
+  return {text, spans};
+}
+function ocrModel(data, cw, ch){
+  let text='', spans=[], line=0;
+  for(const ln of (data.lines||[])){
+    if(text) { text+='\n'; line++; }
+    ln.words.forEach((w,j)=>{
+      if(j) text+=' ';
+      const b=w.bbox; spans.push({a:text.length,b:text.length+w.text.length,line,x0:b.x0/cw,x1:b.x1/cw,y0:b.y0/ch,y1:b.y1/ch});
+      text+=w.text;
+    });
+  }
+  return {text, spans};
+}
+
+function loadScript(src){ return new Promise((ok,no)=>{ if(document.querySelector('script[src="'+src+'"]')) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('Nu s-a putut încărca '+src)); document.head.appendChild(s); }); }
+
+/* language data for OCR, kept in the browser (same store tesseract.js reads its cache from) */
+function kv(mode, fn){ return new Promise((ok,no)=>{ let rq; try{ rq=indexedDB.open('keyval-store'); }catch(e){ return no(e); }
+  rq.onupgradeneeded=()=>rq.result.createObjectStore('keyval');
+  rq.onsuccess=()=>{ const db=rq.result; if(!db.objectStoreNames.contains('keyval')) return ok(undefined); const tx=db.transaction('keyval',mode); const r=fn(tx.objectStore('keyval')); tx.oncomplete=()=>ok(r&&r.result); tx.onerror=()=>no(tx.error); };
+  rq.onerror=()=>no(rq.error); }); }
+const LANGKEY='./ron.traineddata';
+let ocrWorker=null, langWait=null;
+async function getOCR(){
+  if(ocrWorker) return ocrWorker;
+  await loadScript(TESS);
+  let have; try{ have = await kv('readonly', st=>st.get(LANGKEY)); }catch(e){}
+  try{
+    ocrWorker = await Tesseract.createWorker('ron', 1, {langPath:LANGPATH, gzip:true, workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js', corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1'});
+    return ocrWorker;
+  }catch(e){
+    ocrWorker=null;
+    if(have) throw new Error('Recunoașterea textului nu a pornit: '+(e.message||e));
+    $('ocrWrap').hidden=false; $('langMsg').textContent='Aștept fișierul ron.traineddata…';
+    $('ocrWrap').scrollIntoView({behavior:'smooth'});
+    await new Promise(r=>langWait=r);
+    return getOCR();
+  }
+}
+$('langIn').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const data=new Uint8Array(await f.arrayBuffer());
+  if(data.length<100000){ $('langMsg').textContent='Fișierul pare prea mic — verificați că este ron.traineddata.'; return; }
+  try{ await kv('readwrite', st=>st.put(data, LANGKEY)); $('langMsg').textContent='Gata, fișierul de limbă a fost salvat.'; $('ocrWrap').hidden=true; langWait&&langWait(); }
+  catch(err){ $('langMsg').textContent='Browserul nu permite salvarea: '+err.message; }
+});
+
+async function renderPage(page, maxW){
+  const vp1=page.getViewport({scale:1});
+  const scale=Math.min(2.2, maxW/vp1.width);
+  const vp=page.getViewport({scale});
+  const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+  const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:ctx, viewport:vp}).promise;
+  return {c, vp1};
+}
+
+async function pdfRead(buf){
+  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+  const pages=[]; let ocrCount=0;
+  for(let i=1;i<=pdf.numPages;i++){
+    progress('Citesc pagina '+i+' din '+pdf.numPages, (i-1)/pdf.numPages);
+    const page=await pdf.getPage(i); const vp=page.getViewport({scale:1});
+    const tc=await page.getTextContent();
+    let mdl=textModel(tc.items, vp, tc.styles), mode='text';
+    if(mdl.text.replace(/\s/g,'').length<25){
+      mode='ocr'; ocrCount++;
+      progress('Recunosc textul scanat — pagina '+i+' din '+pdf.numPages+' (durează puțin)', (i-1)/pdf.numPages);
+      const w=await getOCR();
+      const {c}=await renderPage(page, 2000);
+      const {data}=await w.recognize(c);
+      mdl=ocrModel(data, c.width, c.height);
+    }
+    pages.push({...mdl, mode, n:i});
+  }
+  return {pdf, pages, ocrCount};
+}
+async function imgRead(file){
+  const bmp=await createImageBitmap(file);
+  const sc=Math.min(1, 2600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*sc); c.height=Math.round(bmp.height*sc);
+  const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(bmp,0,0,c.width,c.height);
+  progress('Recunosc textul din imagine (durează puțin)', .2);
+  const w=await getOCR(); const {data}=await w.recognize(c);
+  return {canvas:c, pages:[{...ocrModel(data,c.width,c.height), mode:'ocr', n:1}]};
+}
+
+function cover(c, pg){
+  const ctx=c.getContext('2d'), Wd=c.width, Hd=c.height;
+  for(const m of active(findMatches(pg.text))){
+    const byLine=new Map();
+    for(const sp of pg.spans){
+      if(sp.b<=m.s || sp.a>=m.e) continue;
+      const k0=Math.max(m.s,sp.a)-sp.a, k1=Math.min(m.e,sp.b)-sp.a;
+      const f0=sp.str?measFrac(sp.str,sp.fam,k0):k0/(sp.b-sp.a), f1=sp.str?measFrac(sp.str,sp.fam,k1):k1/(sp.b-sp.a);
+      const bx={x0:sp.x0+(sp.x1-sp.x0)*f0, x1:sp.x0+(sp.x1-sp.x0)*f1, y0:sp.y0, y1:sp.y1};
+      const g=byLine.get(sp.line);
+      if(!g) byLine.set(sp.line,bx); else { g.x0=Math.min(g.x0,bx.x0); g.x1=Math.max(g.x1,bx.x1); g.y0=Math.min(g.y0,bx.y0); g.y1=Math.max(g.y1,bx.y1); }
+    }
+    let first=true;
+    for(const g of byLine.values()){
+      const pd=Math.max(2,(g.y1-g.y0)*Hd*0.12), x=g.x0*Wd-pd, y=g.y0*Hd-1, w=(g.x1-g.x0)*Wd+2*pd, h=(g.y1-g.y0)*Hd+2;
+      ctx.fillStyle=S.mode==='black'?'#000':'#fff'; ctx.fillRect(x,y,w,h);
+      if(first && m.rep && S.mode!=='black'){
+        let fs=h*0.78; ctx.font=fs+'px Arial, sans-serif';
+        while(fs>h*0.45 && ctx.measureText(m.rep).width>w){ fs-=0.5; ctx.font=fs+'px Arial, sans-serif'; }
+        ctx.fillStyle='#000'; ctx.textBaseline='middle'; ctx.fillText(m.rep, x+2, y+h/2, Math.max(w-2,4));
+      }
+      first=false;
+    }
+  }
+}
+async function pdfBuild(){
+  const {jsPDF}=window.jspdf; let doc=null;
+  const add=(c, wPt, hPt)=>{
+    const o=wPt>hPt?'l':'p';
+    if(!doc) doc=new jsPDF({unit:'pt', format:[wPt,hPt], orientation:o, compress:true}); else doc.addPage([wPt,hPt], o);
+    doc.addImage(c.toDataURL('image/jpeg',0.84),'JPEG',0,0,wPt,hPt);
+  };
+  if(S.kind==='img'){
+    const src=S.image; const c=document.createElement('canvas'); c.width=src.width; c.height=src.height;
+    c.getContext('2d').drawImage(src,0,0); cover(c, S.pages[0]); add(c, c.width*0.75, c.height*0.75);
+  } else {
+    for(const pg of S.pages){
+      progress('Pregătesc pagina '+pg.n+' din '+S.pages.length, pg.n/S.pages.length);
+      const page=await S.pdf.getPage(pg.n); const {c, vp1}=await renderPage(page, 1700);
+      cover(c, pg); add(c, vp1.width, vp1.height);
+    }
+  }
+  return new Blob([doc.output('arraybuffer')],{type:'application/pdf'});
+}
+
+/* ---------- suggestions ---------- */
+const STOP = new Set('RAPORT EXPERTIZA EXPERTIZEI CONTABILA CONTABILE JUDICIARA JUDICIARE EXTRAJUDICIARA CAPITOLUL CAPITOL CONCLUZII CONCLUZIA CONCLUZIILE OBIECTIVUL OBIECTIVE OBIECTIVELE OBIECTIV DOSAR DOSARUL DOSARULUI NR TRIBUNALUL TRIBUNALULUI JUDECATORIA JUDECATORIEI CURTEA APEL ROMANIA CECCAR CORPUL EXPERTILOR CONTABILI CONTABILILOR AUTORIZATI FILIALA ANEXA ANEXE ANEXELE SECTIUNEA PARTEA PARTILE INTRODUCERE INTRODUCTIV INTRODUCTIVA DESFASURAREA LUCRARILOR EXPERT EXPERTUL TABEL TABELUL TOTAL SUMA SUMELE LEI RON TVA SRL SA SC SNC PFA II OBIECTIUNI OBIECTIUNILE NOTA NOTE PROCES VERBAL CONVOCARE ORDONANTA INCHEIERE INCHEIEREA SENTINTA SENTINTEI CIVILA CIVILE PENALA PENALE DECIZIA DECIZIEI ART ALIN LIT LEGEA LEGII OUG HG CALARASI BUCURESTI JUDETUL JUD MUN MUNICIPIUL ORAS COMUNA SAT STR DATA DATE ACTE DOCUMENTE PREAMBUL BIBLIOGRAFIE SEMNATURA OPINIA RECLAMANT RECLAMANTUL RECLAMANTA PARAT PARATUL PARATA INTIMAT INTIMATUL INTIMATA PETENT PETENTUL PETENTA APELANT APELANTUL APELANTA INCULPAT INCULPATUL INCULPATA MARTOR DEBITOR CREDITOR ADMINISTRATOR ASOCIAT AVOCAT AVOCATUL CONSILIER JURIDIC FIRMA SOCIETATEA SOCIETATII BANCA ANAF ONRC DGFP DGRFP ANAF APIA'.split(' '));
+const ROLE = /(?<![\p{L}])(?:reclamant(?:ul|a|ei|ului)?|p[âa]r[âa]t(?:ul|a|ei|ului)?|intimat(?:ul|a|ei|ului)?|petent(?:ul|a|ei|ului)?|apelant(?:ul|a|ei|ului)?|inculpat(?:ul|a|ei|ului)?|contestator(?:ul|ului)?|contestatoare(?:a|ei)?|debitor(?:ul|ului)?|creditor(?:ul|ului)?|martor(?:ul|a|ei|ului)?|numit(?:ul|a)|domnul|doamna|dl\.?|d-l|d-na|dna\.?|administrator(?:ul|ului)?|asociat(?:ul|a|ului)?|mo[șş]tenitor(?:ul|ii|ilor)?)(?![\p{L}])\s*[,:]?\s*/giu;
+const NAMEW = /^((?:[\p{Lu}][\p{Ll}\p{Lu}'\-]+\s+){1,3}[\p{Lu}][\p{Ll}\p{Lu}'\-]+)/u;
+const FIRM = /(?<![\p{L}])(?:S\.?\s?C\.?\s+)?((?:[\p{Lu}0-9][\p{L}0-9&'\-]*\s+){1,4})(?:S\.?\s?R\.?\s?L\.?|S\.?\s?A\.?|S\.?\s?N\.?\s?C\.?|P\.?\s?F\.?\s?A\.?|I\.?\s?I\.?)(?![\p{L}])/gu;
+const CAPS = /(?<![\p{L}])([\p{Lu}][\p{Lu}'\-]{2,}(?:\s+[\p{Lu}][\p{Lu}'\-]{2,}){1,2})(?![\p{L}])/gu;
+function suggest(){
+  const all=S.segs.map(s=>s.text).join('\n'), found=new Map();
+  const put=(n,why,score)=>{ n=n.replace(/\s+/g,' ').trim(); const k=norm(n); if(n.length<4) return; const o=found.get(k); if(o){o.c++;o.score=Math.max(o.score,score);} else found.set(k,{n,why,c:1,score}); };
+  let m;
+  ROLE.lastIndex=0; while((m=ROLE.exec(all))){ const r=NAMEW.exec(all.slice(ROLE.lastIndex, ROLE.lastIndex+90)); if(r){ const ws=r[1].split(/\s+/).filter(w=>!STOP.has(strip(w).toUpperCase())); if(ws.length>=2) put(ws.join(' '), m[0].trim().replace(/[,:]$/,'').toLowerCase(), 3);} }
+  FIRM.lastIndex=0; while((m=FIRM.exec(all))){ const ws=m[1].trim().split(/\s+/).filter(w=>!STOP.has(strip(w).toUpperCase().replace(/\./g,''))); if(ws.length) put(ws.join(' '),'firmă',2); }
+  CAPS.lastIndex=0; while((m=CAPS.exec(all))){ const ws=m[1].split(/\s+/); if(ws.every(w=>!STOP.has(strip(w).replace(/[.\-]/g,'')))) put(m[1],'posibil nume',1); }
+  const have=new Set(); S.persons.forEach(p=>{ const ws=p.name.trim().split(/\s+/); have.add(norm(p.name)); if(ws.length>1){ have.add(norm([ws[ws.length-1],...ws.slice(0,-1)].join(' '))); have.add(norm([...ws.slice(1),ws[0]].join(' '))); } });
+  const list=[...found.entries()].filter(([k])=>!have.has(k)).map(([,v])=>v).sort((a,b)=>b.score-a.score||b.c-a.c).slice(0,24);
+  $('sugWrap').hidden=!list.length;
+  $('sugs').innerHTML=list.map((s,i)=>'<button type="button" class="chip" data-i="'+i+'">+ '+esc(s.n)+'<small>'+esc(s.why)+(s.c>1?' · '+s.c+'×':'')+'</small></button>').join('');
+  $('sugs').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const s=list[+b.dataset.i]; S.persons.push({name:s.n, alt:'', rep:initials(s.n)}); drawPersons(); refresh(); };
+}
+
+/* ---------- UI ---------- */
+function drawPersons(){
+  $('persons').innerHTML=S.persons.map((p,i)=>'<div class="prow" data-i="'+i+'"><input type="text" data-f="name" value="'+esc(p.name)+'" placeholder="ex: Popescu Ion" aria-label="Nume"><input type="text" data-f="alt" value="'+esc(p.alt)+'" placeholder="ex: Popescu; P. Ion" aria-label="Alte forme"><input type="text" data-f="rep" value="'+esc(p.rep)+'" placeholder="'+esc(initials(p.name)||'P.I.')+'" aria-label="Înlocuit cu"><button type="button" class="x" aria-label="Șterge">×</button></div>').join('');
+}
+$('persons').addEventListener('input', e=>{ const r=e.target.closest('.prow'); if(!r) return; const p=S.persons[+r.dataset.i]; p[e.target.dataset.f]=e.target.value; if(e.target.dataset.f==='name'){ const rp=r.querySelector('[data-f=rep]'); rp.placeholder=initials(p.name)||'P.I.'; } refreshSoon(); });
+$('persons').addEventListener('click', e=>{ if(!e.target.classList.contains('x')) return; S.persons.splice(+e.target.closest('.prow').dataset.i,1); drawPersons(); refresh(); });
+$('addP').onclick=()=>{ S.persons.push({name:'',alt:'',rep:''}); drawPersons(); const ins=$('persons').querySelectorAll('[data-f=name]'); ins[ins.length-1].focus(); };
+$('free').addEventListener('input', ()=>refreshSoon());
+function drawCats(counts){
+  $('cats').innerHTML=CATS.map(c=>'<label><input type="checkbox" data-c="'+c.id+'"'+(c.on?' checked':'')+'><span>'+esc(c.label)+' <span class="cnt">'+(counts&&counts[c.id]?'· '+counts[c.id]:'')+'</span></span></label>').join('');
+}
+$('cats').addEventListener('change', e=>{ const c=CATS.find(x=>x.id===e.target.dataset.c); if(c){ c.on=e.target.checked; refresh(); } });
+
+let tmr; const refreshSoon=()=>{ clearTimeout(tmr); tmr=setTimeout(refresh,300); };
+function refresh(){
+  if(!S.kind) return;
+  compileRules();
+  const groups=new Map(), counts={}; let html='', shown=0;
+  S.segs.forEach((s,si)=>{
+    const ms=findMatches(s.text);
+    for(const m of ms){
+      const g=groups.get(m.key); if(g) g.n++; else groups.set(m.key,{orig:m.orig, rep:m.rep, label:m.catLabel, n:1, m});
+      if(!S.excluded.has(m.key)){ const id=m.cat.startsWith('p')?null:m.cat; if(id) counts[id]=(counts[id]||0)+1; }
+    }
+    if(s.head) html+='<h4>'+esc(s.head)+'</h4>';
+    if(shown<600 && s.text.trim()){
+      let t='', at=0; for(const m of active(ms)){ t+=esc(s.text.slice(at,m.s))+markHtml(m); at=m.e; } t+=esc(s.text.slice(at));
+      html+='<p>'+t+'</p>'; shown++;
+    }
+  });
+  $('prev').innerHTML=html||'<p class="mut">Documentul nu conține text.</p>';
+  S.groups=groups;
+  const rows=[...groups.entries()];
+  const on=rows.filter(([k])=>!S.excluded.has(k)).reduce((a,[,g])=>a+g.n,0);
+  $('sumTitle').textContent= rows.length ? 'Verificare — '+on+' înlocuiri' : 'Verificare';
+  $('found').innerHTML= rows.length ? rows.map(([k,g],i)=>'<tr class="'+(S.excluded.has(k)?'off':'')+'"><td><input type="checkbox" data-k="'+i+'" aria-label="Înlocuiește"'+(S.excluded.has(k)?'':' checked')+'></td><td>'+esc(g.orig)+'<br><span class="tag">'+esc(g.label)+'</span></td><td>'+markHtml(g.m)+'</td><td class="n">'+g.n+'</td></tr>').join('')
+    : '<tr><td colspan="4" class="mut">Nu am găsit încă nimic de înlocuit. Adăugați numele părților în stânga.</td></tr>';
+  $('found').onchange=e=>{ const k=rows[+e.target.dataset.k][0]; if(e.target.checked) S.excluded.delete(k); else S.excluded.add(k); refresh(); };
+  drawCats(counts);
+  $('go').disabled=!on;
+  suggest();
+}
+
+function progress(t, f){ $('statusRow').hidden=false; $('statusTxt').textContent=t; $('statusTxt').className=''; $('barFill').style.width=Math.round((f||0)*100)+'%'; }
+function done(t){ progress(t,1); }
+function fail(t){ $('statusRow').hidden=false; $('statusTxt').textContent=t; $('statusTxt').className='err'; $('barFill').style.width='0'; }
+
+async function openFile(f){
+  if(!f) return;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  Object.assign(S,{kind:null, docx:null, pdf:null, pages:null, image:null, segs:[], excluded:new Set(), name:f.name});
+  $('work').hidden=true; $('dropTitle').textContent=f.name; $('dropSub').textContent='Apăsați aici pentru alt document';
+  try{
+    progress('Deschid documentul…', .05);
+    const buf=await f.arrayBuffer();
+    if(ext==='docx'){
+      S.docx=await docxRead(buf); S.segs=docxParse(S.docx.parts).segs; S.kind='docx';
+      $('kindNote').textContent='Documentul Word se descarcă tot ca Word, cu aceeași formatare; la „Dungi negre” datele sunt înlocuite cu bare negre (█), textul original nu mai rămâne în fișier. Sunt anonimizate și antetul, subsolul, notele de subsol și comentariile. Pozele sau scanările lipite în document nu sunt modificate — verificați-le separat.';
+    } else if(ext==='pdf'){
+      const r=await pdfRead(buf); S.pdf=r.pdf; S.pages=r.pages; S.kind='pdf';
+      $('kindNote').textContent='PDF-ul anonimizat se descarcă tot ca PDF, cu paginile ca imagini: datele șterse nu mai pot fi recuperate prin copiere sau căutare.'+(r.ocrCount?' '+r.ocrCount+' pagini au fost recunoscute din scanare; verificați previzualizarea — literele greu de citit pot scăpa.':'');
+    } else if(['jpg','jpeg','png'].includes(ext)){
+      const r=await imgRead(f); S.image=r.canvas; S.pages=r.pages; S.kind='img';
+      $('kindNote').textContent='Imaginea se descarcă ca PDF anonimizat. Verificați previzualizarea — literele greu de citit din scanare pot scăpa.';
+    } else throw new Error('Format neacceptat. Alegeți un fișier .docx, .pdf, .jpg sau .png. Pentru .doc vechi: deschideți-l în Word și salvați-l ca .docx.');
+    if(S.pages) S.segs=S.pages.map(p=>({text:p.text, head:'Pagina '+p.n}));
+    $('work').hidden=false; done('Document deschis: '+f.name);
+    refresh();
+  }catch(e){ console.error(e); fail(e.message||String(e)); }
+}
+$('fileIn').addEventListener('change', e=>{ openFile(e.target.files[0]); e.target.value=''; });
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault(); dz.classList.add('over');}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault(); dz.classList.remove('over');}));
+dz.addEventListener('drop', e=>openFile(e.dataTransfer.files[0]));
+
+/* installable app */
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let instEv=null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); instEv=e; $('instRow').hidden=false; });
+window.addEventListener('appinstalled', ()=>{ $('instRow').hidden=true; });
+$('instBtn').onclick=async()=>{ if(!instEv) return; instEv.prompt(); await instEv.userChoice; instEv=null; $('instRow').hidden=true; };
+let dlP = Promise.resolve(null);
+try{ if(window.claude && claude.use) dlP = claude.use('downloads').catch(()=>null); }catch(e){}
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('goMsg').textContent='';
+  try{
+    compileRules();
+    const blob = S.kind==='docx' ? await docxBuild() : await pdfBuild();
+    const base=S.name.replace(/\.[^.]+$/,''), name=base+' anonimizat.'+(S.kind==='docx'?'docx':'pdf');
+    done('Document pregătit: '+name);
+    const d=await dlP;
+    if(d){
+      try{ await d.save({filename:name, data:blob}); $('goMsg').textContent='Salvat.'; }
+      catch(err){ $('goMsg').textContent= err&&err.code==='declined' ? 'Salvarea a fost anulată.' : 'Nu s-a putut salva ('+(err&&err.code||err)+').'; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      $('goMsg').textContent='Descărcat: '+name;
+    }
+  }catch(e){ console.error(e); fail('Eroare: '+(e.message||e)); }
+  $('go').disabled=false;
+};
+
+S.persons=[{name:'',alt:'',rep:''}]; drawPersons(); drawCats();
+}
+</script>
+</body>
+</html>
