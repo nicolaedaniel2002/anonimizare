@@ -1,0 +1,39 @@
+{
+  "name": "anonimizare-documente",
+  "productName": "Anonimizare documente",
+  "version": "1.0.0",
+  "description": "Anonimizare rapoarte de expertiza (Word, PDF, scanari), direct pe calculator",
+  "author": "NICOLAE DANIEL WEB SOLUTIONS",
+  "main": "main.js",
+  "private": true,
+  "dependencies": {
+    "jszip": "3.10.1",
+    "pdfjs-dist": "3.11.174",
+    "jspdf": "2.5.1",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1",
+    "@tesseract.js-data/ron": "1.0.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "ro.ndwebsolutions.anonimizare",
+    "productName": "Anonimizare documente",
+    "artifactName": "Anonimizare-Setup-${version}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "app/**/*"],
+    "win": { "target": "nsis", "icon": "app/icon-512.png" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Anonimizare documente",
+      "installerLanguages": ["ro_RO"],
+      "language": "1048"
+    }
+  }
+}
