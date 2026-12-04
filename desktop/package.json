@@ -1,7 +1,7 @@
 {
   "name": "anonimizare-documente",
   "productName": "Anonimizare documente",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Anonimizare rapoarte de expertiza (Word, PDF, scanari), direct pe calculator",
   "author": "NICOLAE DANIEL WEB SOLUTIONS",
   "main": "main.js",
@@ -20,20 +20,35 @@
     "appId": "ro.ndwebsolutions.anonimizare",
     "productName": "Anonimizare documente",
     "artifactName": "Anonimizare-Setup-${version}.${ext}",
-    "directories": { "output": "dist" },
+    "directories": {
+      "output": "dist"
+    },
     "npmRebuild": false,
-    "files": ["main.js", "app/**/*"],
-    "win": { "target": "nsis", "icon": "app/icon-512.png" },
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "msi"
+      ],
+      "icon": "app/icon-512.png"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Anonimizare documente",
-      "installerLanguages": ["ro_RO"],
-      "language": "1048",
-      "warningsAsErrors": false
+      "shortcutName": "Anonimizare documente"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Anonimizare documente"
     }
   }
 }
