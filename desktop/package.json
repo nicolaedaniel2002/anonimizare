@@ -1,7 +1,7 @@
 {
   "name": "anonimizare-documente",
   "productName": "Anonimizare documente",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Anonimizare rapoarte de expertiza (Word, PDF, scanari), direct pe calculator",
   "author": "NICOLAE DANIEL WEB SOLUTIONS",
   "main": "main.js",
@@ -14,7 +14,9 @@
     "tesseract.js-core": "5.1.1",
     "@tesseract.js-data/ron": "1.0.0",
     "electron": "33.2.1",
-    "electron-builder": "25.1.8"
+    "electron-builder": "25.1.8",
+    "@fontsource/comfortaa": "^5.0.0",
+    "@fontsource/space-grotesk": "^5.0.0"
   },
   "build": {
     "appId": "ro.ndwebsolutions.anonimizare",
