@@ -222,7 +222,7 @@ const CATS = [
    re:'(?:'+B+'(?:C\\.?\\s?I\\.?|B\\.?\\s?I\\.?)\\s*,?\\s*(?:seria\\s*)?[A-Z]{2}\\s*,?\\s*(?:nr\\.?|num[aă]r(?:ul)?)?\\s*\\d{6}'+E+'|'+B+'seri[ae]\\s*[A-Z]{2}\\s*,?\\s*(?:nr\\.?|num[aă]r(?:ul)?)\\s*\\d{6}'+E+')', flags:'giu'},
   {id:'iban', label:'Cont IBAN', rep:'[IBAN]', on:true, re:B+'RO\\d{2}\\s?[A-Z]{4}(?:\\s?[A-Z0-9]{4}){4}'+E, flags:'giu'},
   {id:'tel', label:'Telefon', rep:'[telefon]', on:true, re:'(?<![\\d])(?:\\+?40[\\s.\\-]?|0)(?:7\\d{2}|[23]\\d{2})[\\s.\\-]?\\d{3}[\\s.\\-]?\\d{3}(?!\\d)', flags:'gu'},
-  {id:'email', label:'E-mail', rep:'[e-mail]', on:true, re:'[\\p{L}0-9._%+\\-]+@[\\p{L}0-9.\\-]+\\.[a-z]{2,}', flags:'giu'},
+  {id:'email', label:'E-mail', rep:'[e-mail]', on:true, re:'[\\p{L}0-9._%+\\-]+\\s?(?:@|\\(Q|\\(@\\)|\\(a\\)|©)\\s?[\\p{L}0-9.\\-]+\\.[a-z]{2,}', flags:'giu'},
   {id:'adr', label:'Adresă de domiciliu (stradă, nr., bloc, ap.)', rep:'[adresă]', on:true, ctx:homeAddr,
    re:B+'(?:[Ss]tr(?:ada)?|STR(?:ADA)?|[Bb]-?dul|B-?DUL|[Bb]d|BD|[Bb]ulevardul|BULEVARDUL|[Cc]alea|CALEA|[ȘșSsŞş]os(?:eaua)?|ȘOS(?:EAUA)?|SOS(?:EAUA)?|[Aa]leea|ALEEA|[Ii]ntr(?:area)?|INTR(?:AREA)?|[Pp]ia[țţt]a|PIA[ȚŢT]A|[Pp]-[țţ]a)\\.?\\s+[\\p{Lu}0-9][\\p{L}0-9 .\'\\-]{0,40}?(?:\\s*,?\\s*(?:nr|NR|Nr|bl|BL|Bl|sc|SC|Sc|scara|et|ET|Et|etaj|ap|AP|Ap|apartament)\\.?\\s*[\\p{L}0-9\\/\\-]{1,6})+', flags:'gu'},
   {id:'cui', label:'CUI / cod fiscal', rep:'[CUI]', on:false, re:B+'(?:C\\.?U\\.?I\\.?|C\\.?I\\.?F\\.?|cod(?:ul)? (?:unic de înregistrare|fiscal))\\s*:?\\s*(?:RO)?\\s*\\d{2,10}'+E, flags:'giu'},
