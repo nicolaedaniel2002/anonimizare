@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: program-windows
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
