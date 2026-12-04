@@ -18,6 +18,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#5b6670,#9aa5af);--line:light-dark(#dfe4e8,#2a3138);--card:light-dark(#f5f7f8,#171c21);--mark:#ffd84a;--markink:#101418;--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd69b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(22px,3vw,44px) max(5vw,16px);max-width:1320px;margin:0 auto}
 h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:700}
@@ -40,11 +41,20 @@ header.band{padding-bottom:8px}
 .inst{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 6px}
 .safe{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--ok);font-weight:600;margin-top:4px}
 </style>
+<style>
+.appbar{display:flex;align-items:center;gap:12px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
+.appbar img{width:30px;height:30px;border-radius:7px}
+.appbar b{font-size:16px}
+.appbar span{margin-left:auto;font-size:13px;color:var(--mut)}
+.foot{border-top:1px solid var(--line);font-size:13px;color:var(--mut);margin-top:20px}
+.foot p{margin:0 0 4px}
+</style>
+<div class="appbar"><img src="icon-192.png" alt=""><b>Anonimizare documente</b><span>versiunea 1.0</span></div>
 <header class="band">
   <h1>Anonimizare documente de expertiză</h1>
-  <p class="lede">Încărcați un raport în Word, un PDF sau o scanare. Pagina găsește numele părților, CNP-uri, IBAN-uri, acte de identitate, telefoane, e-mailuri și adrese și le înlocuiește cu text neutru.</p>
+  <p class="lede">Încărcați un raport în Word, un PDF sau o scanare. Programul găsește numele părților, CNP-uri, IBAN-uri, acte de identitate, telefoane, e-mailuri și adrese și le înlocuiește cu text neutru.</p>
   <div class="inst" id="instRow" hidden><button class="pri" id="instBtn" type="button">Instalează aplicația pe acest calculator</button><span class="mut small">Primiți iconiță pe desktop și merge și fără internet.</span></div>
-  <div class="safe"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 2.5v4c0 3.6-2.6 6.4-6 7.5-3.4-1.1-6-3.9-6-7.5v-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Documentele se prelucrează doar în acest browser — nu sunt trimise nicăieri.</div>
+  <div class="safe"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 2.5v4c0 3.6-2.6 6.4-6 7.5-3.4-1.1-6-3.9-6-7.5v-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Documentele sunt prelucrate doar pe acest calculator — nu sunt trimise nicăieri.</div>
 </header>
 
 <style>
@@ -168,6 +178,11 @@ mark.blk{background:#000;color:#000;letter-spacing:-.05em;border-radius:0}
     </div>
   </div>
 </main>
+
+<footer class="band foot">
+  <p>Documentele sunt prelucrate exclusiv pe acest calculator. Verificați întotdeauna documentul anonimizat înainte de a-l depune.</p>
+  <p>© 2026 NICOLAE DANIEL WEB SOLUTIONS</p>
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -604,7 +619,8 @@ dz.addEventListener('drop', e=>openFile(e.dataTransfer.files[0]));
 /* installable app */
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 let instEv=null;
-window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); instEv=e; $('instRow').hidden=false; });
+const isApp = location.protocol==='app:' || matchMedia('(display-mode: standalone)').matches;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); if(isApp) return; instEv=e; $('instRow').hidden=false; });
 window.addEventListener('appinstalled', ()=>{ $('instRow').hidden=true; });
 $('instBtn').onclick=async()=>{ if(!instEv) return; instEv.prompt(); await instEv.userChoice; instEv=null; $('instRow').hidden=true; };
 let dlP = Promise.resolve(null);
