@@ -6,15 +6,13 @@
   "author": "NICOLAE DANIEL WEB SOLUTIONS",
   "main": "main.js",
   "private": true,
-  "dependencies": {
+  "devDependencies": {
     "jszip": "3.10.1",
     "pdfjs-dist": "3.11.174",
     "jspdf": "2.5.1",
     "tesseract.js": "5.1.1",
     "tesseract.js-core": "5.1.1",
-    "@tesseract.js-data/ron": "1.0.0"
-  },
-  "devDependencies": {
+    "@tesseract.js-data/ron": "1.0.0",
     "electron": "33.2.1",
     "electron-builder": "25.1.8"
   },
@@ -23,6 +21,7 @@
     "productName": "Anonimizare documente",
     "artifactName": "Anonimizare-Setup-${version}.${ext}",
     "directories": { "output": "dist" },
+    "npmRebuild": false,
     "files": ["main.js", "app/**/*"],
     "win": { "target": "nsis", "icon": "app/icon-512.png" },
     "nsis": {
