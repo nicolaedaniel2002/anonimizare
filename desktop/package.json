@@ -1,7 +1,7 @@
 {
   "name": "anonimizare-documente",
   "productName": "Anonimizare documente",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Anonimizare rapoarte de expertiza (Word, PDF, scanari), direct pe calculator",
   "author": "NICOLAE DANIEL WEB SOLUTIONS",
   "main": "main.js",
