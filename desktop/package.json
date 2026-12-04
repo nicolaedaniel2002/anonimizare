@@ -32,7 +32,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Anonimizare documente",
       "installerLanguages": ["ro_RO"],
-      "language": "1048"
+      "language": "1048",
+      "warningsAsErrors": false
     }
   }
 }
